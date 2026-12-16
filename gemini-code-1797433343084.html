@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Last Piano Note</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Quicksand:wght@400;500;600&display=swap');
+
+  :root {
+    --bg-deep: #090612;
+    --panel-bg: rgba(16, 12, 34, 0.92);
+    --panel-border: #6b5b95;
+    --accent-lavender: #c7b8ea;
+    --accent-silver: #e6e8fa;
+    --accent-gold: #f5d78e;
+    --accent-rose: #e89bb8;
+    --text-main: #f0eefc;
+    --text-muted: #a69ec4;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at center, #140e29 0%, #06040c 100%);
+    color: var(--text-main);
+    font-family: 'Quicksand', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  #game-shell {
+    position: relative;
+    width: 960px;
+    max-width: 98vw;
+    height: 640px;
+    max-height: 92vh;
+    border: 2px solid rgba(199, 184, 234, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 0 50px rgba(110, 82, 190, 0.35), inset 0 0 25px rgba(0, 0, 0, 0.8);
+    overflow: hidden;
+    background: #0b0818;
+  }
+
+  canvas#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Top HUD */
+  #hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-card {
+    background: var(--panel-bg);
+    border: 1px solid rgba(199, 184, 234, 0.35);
+    border-radius: 10px;
+    padding: 8px 14px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  #location-title {
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    letter-spacing: 1px;
+    color: var(--accent-silver);
+    margin: 0 0 2px 0;
+  }
+
+  #quest-text {
+    font-size: 12.5px;
+    color: var(--accent-lavender);
+    margin: 0;
+  }
+
+  #inventory-bar {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    pointer-events: auto;
+  }
+
+  .inv-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-silver);
+  }
+
+  .note-pips {
+    display: flex;
+    gap: 5px;
+  }
+
+  .note-pip {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(199, 184, 234, 0.4);
+    background: rgba(255, 255, 255, 0.06);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: transparent;
+    transition: all 0.3s ease;
+  }
+
+  .note-pip.collected {
+    background: radial-gradient(circle, #f5d78e, #b784f5);
+    border-color: #fff;
+    color: #160d2b;
+    box-shadow: 0 0 10px rgba(245, 215, 142, 0.85);
+  }
+
+  #sound-btn {
+    background: rgba(199, 184, 234, 0.14);
+    border: 1px solid rgba(199, 184, 234, 0.4);
+    color: var(--accent-silver);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  #sound-btn:hover {
+    background: rgba(199, 184, 234, 0.28);
+  }
+
+  /* Bottom Controls Hint & Action Button */
+  #hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #controls-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(12, 9, 26, 0.75);
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(199, 184, 234, 0.2);
+  }
+
+  #interact-prompt {
+    pointer-events: auto;
+    display: none;
+    background: linear-gradient(135deg, rgba(46, 33, 89, 0.95), rgba(26, 19, 54, 0.95));
+    border: 1px solid var(--accent-lavender);
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 24px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(173, 142, 245, 0.45);
+    animation: pulsePrompt 2s infinite ease-in-out;
+  }
+
+  @keyframes pulsePrompt {
+    0%, 100% { transform: translateY(0); box-shadow: 0 0 16px rgba(173, 142, 245, 0.4); }
+    50% { transform: translateY(-2px); box-shadow: 0 0 24px rgba(232, 155, 184, 0.65); }
+  }
+
+  /* Dialogue Box */
+  #dialogue-overlay {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 86%;
+    max-width: 780px;
+    background: linear-gradient(180deg, rgba(22, 16, 46, 0.96), rgba(12, 9, 28, 0.98));
+    border: 2px solid var(--accent-lavender);
+    border-radius: 14px;
+    padding: 18px 22px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(155, 130, 230, 0.25);
+    display: none;
+    z-index: 25;
+  }
+
+  #dialogue-speaker {
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent-gold);
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+
+  #dialogue-text {
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--text-main);
+    min-height: 46px;
+    margin-bottom: 12px;
+  }
+
+  #dialogue-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .fantasy-btn {
+    background: linear-gradient(135deg, #3b2d6e, #241b47);
+    border: 1px solid var(--accent-lavender);
+    color: var(--accent-silver);
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .fantasy-btn:hover {
+    background: linear-gradient(135deg, #523f96, #352866);
+    border-color: #fff;
+    box-shadow: 0 0 14px rgba(199, 184, 234, 0.45);
+  }
+
+  .fantasy-btn.romantic {
+    border-color: var(--accent-rose);
+    background: linear-gradient(135deg, #4f2647, #2c1633);
+  }
+
+  .fantasy-btn.romantic:hover {
+    background: linear-gradient(135deg, #6e3563, #42204d);
+    box-shadow: 0 0 14px rgba(232, 155, 184, 0.5);
+  }
+
+  /* Kenizie Romantic Interaction Menu */
+  #kenizie-menu {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 440px;
+    max-width: 92%;
+    background: linear-gradient(180deg, rgba(24, 17, 48, 0.97), rgba(13, 9, 28, 0.98));
+    border: 2px solid var(--accent-rose);
+    border-radius: 16px;
+    padding: 20px 24px;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(232, 155, 184, 0.28);
+    display: none;
+    z-index: 30;
+    text-align: center;
+  }
+
+  #kenizie-menu h3 {
+    font-family: 'Cinzel', serif;
+    margin: 0 0 4px 0;
+    color: var(--accent-rose);
+    font-size: 19px;
+  }
+
+  #kenizie-menu p {
+    margin: 0 0 16px 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .interaction-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  /* Piano Puzzle Modal */
+  #piano-modal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 560px;
+    max-width: 95%;
+    background: linear-gradient(180deg, rgba(20, 15, 42, 0.98), rgba(10, 7, 22, 0.99));
+    border: 2px solid var(--accent-gold);
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(245, 215, 142, 0.25);
+    display: none;
+    z-index: 35;
+    text-align: center;
+  }
+
+  #piano-modal h3 {
+    font-family: 'Cinzel', serif;
+    color: var(--accent-gold);
+    margin: 0 0 6px 0;
+    font-size: 20px;
+  }
+
+  #piano-status {
+    font-size: 14px;
+    color: var(--accent-lavender);
+    margin-bottom: 14px;
+    min-height: 20px;
+  }
+
+  #sequence-display {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .seq-dot {
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(199, 184, 234, 0.35);
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    color: var(--accent-silver);
+    transition: all 0.2s ease;
+  }
+
+  .seq-dot.active {
+    background: rgba(245, 215, 142, 0.3);
+    border-color: var(--accent-gold);
+    color: #fff;
+    transform: scale(1.1);
+    box-shadow: 0 0 14px rgba(245, 215, 142, 0.7);
+  }
+
+  .seq-dot.done {
+    background: rgba(132, 224, 176, 0.25);
+    border-color: #84e0b0;
+    color: #b8f7d4;
+  }
+
+  #piano-keys {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .piano-key {
+    width: 56px;
+    height: 145px;
+    background: linear-gradient(180deg, #f4f2fc 0%, #dcd7f0 100%);
+    border: 2px solid #483d73;
+    border-radius: 0 0 8px 8px;
+    color: #211842;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #312754;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+
+  .piano-key:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #ece7ff 100%);
+  }
+
+  .piano-key:active, .piano-key.lit {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #312754;
+    background: linear-gradient(180deg, #fff5d6 0%, #f5d78e 100%);
+  }
+
+  .piano-key.wrong {
+    background: linear-gradient(180deg, #ffd6e0 0%, #e87a96 100%);
+  }
+
+  /* Title Screen Overlay */
+  #title-screen {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 35%, rgba(35, 24, 74, 0.86) 0%, rgba(8, 5, 18, 0.96) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 40;
+    padding: 30px;
+  }
+
+  #title-screen h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 42px;
+    color: var(--accent-silver);
+    text-shadow: 0 0 25px rgba(199, 184, 234, 0.75);
+    margin: 0 0 10px 0;
+    letter-spacing: 2px;
+  }
+
+  #title-screen p {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 21px;
+    color: var(--accent-lavender);
+    max-width: 540px;
+    margin: 0 0 28px 0;
+  }
+
+  #start-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 17px;
+    letter-spacing: 1.5px;
+    padding: 13px 34px;
+    border-radius: 30px;
+    background: linear-gradient(135deg, #543e99, #2f2161);
+    border: 1.5px solid var(--accent-gold);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 0 25px rgba(245, 215, 142, 0.4);
+    transition: all 0.25s ease;
+  }
+
+  #start-btn:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 35px rgba(245, 215, 142, 0.75);
+  }
+
+  /* Final Christmas Letter Overlay */
+  #letter-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(28, 18, 52, 0.92) 0%, rgba(7, 4, 15, 0.98) 100%);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+
+  #letter-overlay.visible {
+    opacity: 1;
+  }
+
+  .parchment-frame {
+    position: relative;
+    width: 720px;
+    max-width: 96%;
+    max-height: 88vh;
+    background: linear-gradient(180deg, #fbf4e4 0%, #f3e5c8 50%, #ebd7b2 100%);
+    color: #2b1d2e;
+    border-radius: 12px;
+    border: 3px solid #b5945b;
+    box-shadow:
+      0 0 0 6px rgba(43, 28, 69, 0.85),
+      0 0 0 8px rgba(199, 184, 234, 0.55),
+      0 0 60px rgba(245, 215, 142, 0.45),
+      inset 0 0 45px rgba(168, 126, 68, 0.35);
+    padding: 36px 44px;
+    overflow-y: auto;
+    user-select: text;
+  }
+
+  .parchment-frame::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .parchment-frame::-webkit-scrollbar-track {
+    background: rgba(181, 148, 91, 0.15);
+    border-radius: 6px;
+  }
+
+  .parchment-frame::-webkit-scrollbar-thumb {
+    background: #8c6d46;
+    border-radius: 6px;
+  }
+
+  .letter-ornament {
+    text-align: center;
+    color: #7d587c;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    letter-spacing: 3px;
+    margin-bottom: 18px;
+  }
+
+  .letter-body {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 20px;
+    line-height: 1.72;
+    color: #261829;
+  }
+
+  .letter-body p {
+    margin: 0 0 18px 0;
+  }
+
+  .letter-body p.greeting {
+    font-weight: 600;
+    font-size: 23px;
+    color: #3d1f47;
+    margin-bottom: 8px;
+  }
+
+  .letter-body p.signoff {
+    margin-top: 24px;
+    font-style: italic;
+    font-weight: 600;
+    color: #4a2354;
+  }
+
+  .letter-footer-actions {
+    text-align: center;
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(125, 88, 124, 0.3);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-shell">
+  <canvas id="gameCanvas" width="960" height="640"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <div class="hud-card">
+      <div id="location-title">The Enchanted Forest</div>
+      <div id="quest-text">Explore the moonlit woods and speak with Kenizie.</div>
+    </div>
+    <div class="hud-card" id="inventory-bar">
+      <div class="inv-item">
+        <span>Notes:</span>
+        <div class="note-pips">
+          <span class="note-pip" id="pip-0">♪</span>
+          <span class="note-pip" id="pip-1">♪</span>
+          <span class="note-pip" id="pip-2">♪</span>
+        </div>
+      </div>
+      <div class="inv-item">
+        <span>Moonflowers: <strong id="flower-count">0</strong></span>
+      </div>
+      <button id="sound-btn" title="Toggle Audio">Sound: On</button>
+    </div>
+  </div>
+
+  <!-- Bottom HUD -->
+  <div id="hud-bottom">
+    <div id="controls-hint">Move: WASD / Arrow Keys &nbsp;|&nbsp; Interact: E or Click</div>
+    <button id="interact-prompt">Interact [E]</button>
+  </div>
+
+  <!-- Dialogue Box -->
+  <div id="dialogue-overlay">
+    <div id="dialogue-speaker">Kenizie</div>
+    <div id="dialogue-text"></div>
+    <div id="dialogue-actions">
+      <button class="fantasy-btn" id="dialogue-next-btn">Next</button>
+    </div>
+  </div>
+
+  <!-- Kenizie Romantic Interaction Menu -->
+  <div id="kenizie-menu">
+    <h3>With Kenizie</h3>
+    <p id="kenizie-subtitle">She smiles softly at you beneath the silver moonlight.</p>
+    <div class="interaction-grid">
+      <button class="fantasy-btn romantic" data-action="hug">Hug Kenizie</button>
+      <button class="fantasy-btn romantic" data-action="kiss">Kiss Kenizie</button>
+      <button class="fantasy-btn romantic" data-action="holdHands" id="hold-hands-btn">Hold Hands</button>
+      <button class="fantasy-btn romantic" data-action="sit">Sit Together</button>
+      <button class="fantasy-btn" data-action="talk">Talk</button>
+      <button class="fantasy-btn" data-action="compliment">Compliment Her</button>
+      <button class="fantasy-btn romantic" data-action="flower" style="grid-column: span 2;">Give a Moonflower</button>
+    </div>
+    <button class="fantasy-btn" id="close-kenizie-menu">Step Back</button>
+  </div>
+
+  <!-- Piano Puzzle Modal -->
+  <div id="piano-modal">
+    <h3 id="piano-modal-title">The Moonlit Grand Piano</h3>
+    <div id="piano-status">Listen closely to the melody, then repeat the notes.</div>
+    <div id="sequence-display"></div>
+    <div id="piano-keys">
+      <button class="piano-key" data-note="C4">C</button>
+      <button class="piano-key" data-note="D4">D</button>
+      <button class="piano-key" data-note="E4">E</button>
+      <button class="piano-key" data-note="G4">G</button>
+      <button class="piano-key" data-note="A4">A</button>
+      <button class="piano-key" data-note="B4">B</button>
+      <button class="piano-key" data-note="C5">C'</button>
+    </div>
+    <div style="display:flex; justify-content:center; gap:12px;">
+      <button class="fantasy-btn" id="replay-melody-btn">Replay Melody</button>
+      <button class="fantasy-btn" id="close-piano-btn">Leave Piano</button>
+    </div>
+  </div>
+
+  <!-- Start Title Screen -->
+  <div id="title-screen">
+    <h1>The Last Piano Note</h1>
+    <p>"Somewhere in this forest, a melody has been waiting for you. Find the missing notes, follow the lights, and discover what has been waiting beneath the moon."</p>
+    <button id="start-btn">Begin the Journey</button>
+  </div>
+
+  <!-- Final Handwritten Christmas Letter -->
+  <div id="letter-overlay">
+    <div class="parchment-frame">
+      <div class="letter-ornament">✦ &nbsp; MERRY CHRISTMAS, ALEC &nbsp; ✦</div>
+      <div class="letter-body">
+        <p class="greeting">To my dearest Alec,</p>
+        <p class="greeting">Merry Christmas, my love.</p>
+        <p>I wish I could put into words just how much you mean to me, but somehow every sentence feels too small for what I feel when it comes to you. You have this way of occupying my thoughts without even trying. I could be doing absolutely anything, and somehow my mind finds its way back to you. Your voice, your smile, your eyes, your little habits, the way you speak, the way you laugh. I swear, even the smallest things about you have managed to become some of my favourite things in this world.</p>
+        <p>If I had you beside me this Christmas, I don’t think I’d ask for anything else. I’d want to spend hours wrapped up with you, stealing kisses whenever I could, holding your face just to look at you a little longer, playing with your hair and tracing my fingers over your hands. I’d probably annoy you with how often I’d want to kiss you, but I don’t think I’d ever apologise for it. I’d want to memorise every little expression you make when you’re happy, every sleepy look, every smile you try to hide. I’d want to be close enough to hear your heartbeat and remind myself that you’re really there, right beside me.</p>
+        <p>And goodness, Alec, you are so incredibly handsome to me. I don’t think you understand what your green eyes do to me. I could get lost in them for an embarrassingly long time. Sometimes I wish you could see yourself through my eyes, even for just a moment, because perhaps then you’d understand why I find you so captivating. You’re beautiful in ways I don’t think you’ll ever fully realise, and I’m hopelessly fond of every little detail that makes you you.</p>
+        <p>But beyond how much I adore looking at you, I adore who you are. I love your mind, your interests, your curiosity, your little quirks, the things you’re passionate about and even the silly things you probably don’t think twice about. I want to hear about the books you’re reading, the games you’re playing, the music you love and every random thought that crosses your mind. I want to know the things you haven’t told anybody, the dreams you haven’t achieved yet and the little things that make your heart happy. I don’t just want the pretty moments with you. I want the ordinary ones too.</p>
+        <p>I hope you know how deeply cherished you are. I hope you never feel that you have to be extraordinary every second of the day to deserve affection. I want to love you on your energetic days, your quiet days, your difficult days and your sleepy little days when you can barely keep your eyes open. You don’t have to impress me to be precious to me. You already are.</p>
+        <p>If there’s one thing I could give you this Christmas, it would be the ability to feel just how loved you are. I’d wrap it up in a thousand kisses, a thousand hugs and all the little reassurances I could possibly give you. I’d remind you that you’re wanted, appreciated, admired and thought about more often than you could imagine.</p>
+        <p>I hope the coming year brings you beautiful things, Alec. I hope you accomplish the things you’ve been working towards, discover new things to fall in love with, laugh until your stomach hurts and experience moments that make you genuinely happy. I want to see you grow, flourish and become everything you’ve ever dreamed of being. And selfishly, I hope I get to witness as much of it as possible.</p>
+        <p>Thank you for being a person I can love this much. Thank you for existing in my little corner of the world. Distance may keep me from reaching across the room to kiss you, but it has never stopped me from wishing I could.</p>
+        <p>So here’s to another Christmas with you in my heart, another collection of memories waiting to be made, and hopefully one day, a Christmas where I won’t have to send you a letter explaining how badly I wish you were here because you’ll already be in my arms.</p>
+        <p>I love you, my darling. More than these pages could ever hold.</p>
+        <p>Merry Christmas, my pretty boy.</p>
+        <p class="signoff">Forever sending you kisses,<br>your girl. ♡</p>
+      </div>
+      <div class="letter-footer-actions">
+        <button class="fantasy-btn" id="return-to-clearing-btn">Stay Under the Moonlight</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. WEB AUDIO SYNTHESIZER (Warm Piano, Chimes & Romantic Finale Lullaby)
+   ============================================================================ */
+const SoundEngine = (() => {
+  let ctx = null;
+  let enabled = true;
+
+  const NOTE_FREQS = {
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+    G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25,
+    D5: 587.33, E5: 659.25, G5: 783.99
+  };
+
+  function ensureContext() {
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ctx = new AudioCtx();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
+  }
+
+  function playPianoNote(note, duration = 1.1, delay = 0, volume = 0.22) {
+    if (!enabled) return;
+    ensureContext();
+    const freq = NOTE_FREQS[note] || 440;
+    const now = ctx.currentTime + delay;
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1800, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + duration);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(0.28, now);
+
+    osc1.connect(filter);
+    osc2.connect(subGain);
+    subGain.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + duration + 0.05);
+    osc2.stop(now + duration + 0.05);
+  }
+
+  function playChime(type = 'note') {
+    if (!enabled) return;
+    if (type === 'note') {
+      playPianoNote('E4', 0.6, 0, 0.16);
+      playPianoNote('G4', 0.7, 0.11, 0.16);
+      playPianoNote('B4', 0.9, 0.22, 0.18);
+      playPianoNote('E5', 1.2, 0.34, 0.2);
+    } else if (type === 'heart') {
+      playPianoNote('G4', 0.5, 0, 0.12);
+      playPianoNote('B4', 0.7, 0.12, 0.14);
+    } else if (type === 'flower') {
+      playPianoNote('D4', 0.45, 0, 0.12);
+      playPianoNote('A4', 0.65, 0.1, 0.14);
+    } else if (type === 'error') {
+      playPianoNote('D4', 0.35, 0, 0.15);
+      playPianoNote('C4', 0.5, 0.12, 0.15);
+    }
+  }
+
+  function playFinaleLullaby() {
+    if (!enabled) return;
+    const melody = [
+      ['E4', 0.0, 1.2], ['G4', 0.45, 1.2], ['B4', 0.9, 1.6],
+      ['A4', 1.6, 1.0], ['G4', 2.05, 1.0], ['E4', 2.5, 1.6],
+      ['D4', 3.2, 1.1], ['G4', 3.65, 1.1], ['B4', 4.1, 1.5],
+      ['C5', 4.8, 1.2], ['B4', 5.3, 1.1], ['G4', 5.8, 1.8],
+      ['E4', 6.5, 1.2], ['B4', 7.0, 1.4], ['A4', 7.6, 1.2],
+      ['G4', 8.2, 2.4]
+    ];
+    melody.forEach(([n, t, d]) => playPianoNote(n, d, t, 0.22));
+  }
+
+  return {
+    playPianoNote,
+    playChime,
+    playFinaleLullaby,
+    toggle() {
+      enabled = !enabled;
+      return enabled;
+    },
+    isEnabled: () => enabled
+  };
+})();
+
+/* ============================================================================
+   2. GAME STATE & WORLD DATA
+   ============================================================================ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const STATE = {
+  started: false,
+  scene: 'forest', // 'forest' | 'garden' | 'musicroom' | 'clearing'
+  notesCollected: [false, false, false],
+  flowersInventory: 0,
+  flowersGiven: 0,
+  pickedFlowers: new Set(),
+  holdingHands: false,
+  interactionPose: null, // null | 'hug' | 'kiss' | 'sit'
+  poseTimer: 0,
+  warmUpDone: false,
+  finaleTriggered: false,
+  forestLit: false,
+  transitionAlpha: 0,
+  dialogueActive: false,
+  menuActive: false,
+  pianoActive: false,
+  time: 0
+};
+
+const PLAYER = {
+  x: 240,
+  y: 360,
+  w: 32,
+  h: 44,
+  speed: 175,
+  dir: 'down',
+  walkFrame: 0,
+  moving: false
+};
+
+const KENIZIE = {
+  x: 470,
+  y: 340,
+  w: 32,
+  h: 44,
+  dir: 'down',
+  walkFrame: 0,
+  moving: false,
+  present: true
+};
+
+const PARTICLES = [];
+const HEARTS = [];
+const SNOWFLAKES = [];
+
+for (let i = 0; i < 42; i++) {
+  PARTICLES.push({
+    x: Math.random() * 960,
+    y: Math.random() * 640,
+    r: 1.5 + Math.random() * 2,
+    phase: Math.random() * Math.PI * 2,
+    vx: (Math.random() - 0.5) * 18,
+    vy: (Math.random() - 0.5) * 14,
+    hue: Math.random() > 0.4 ? '#c9b8ff' : '#9ef7e8'
+  });
+}
+
+for (let i = 0; i < 36; i++) {
+  SNOWFLAKES.push({
+    x: Math.random() * 960,
+    y: Math.random() * 640,
+    r: 1 + Math.random() * 1.8,
+    vy: 14 + Math.random() * 18,
+    drift: Math.random() * Math.PI * 2
+  });
+}
+
+/* ============================================================================
+   3. SCENES, COLLIDERS, EXITS & INTERACTABLES
+   ============================================================================ */
+const SCENES = {
+  forest: {
+    name: 'The Enchanted Forest',
+    keniziePos: { x: 485, y: 335 },
+    colliders: [
+      { x: 0, y: 0, w: 960, h: 120 },
+      { x: 0, y: 0, w: 60, h: 640 },
+      { x: 0, y: 585, w: 960, h: 55 },
+      { x: 905, y: 0, w: 55, h: 250 },
+      { x: 905, y: 410, w: 55, h: 230 },
+      // Ancient Trees & Pedestal
+      { x: 150, y: 150, w: 72, h: 65 },
+      { x: 675, y: 140, w: 80, h: 70 },
+      { x: 325, y: 245, w: 46, h: 42 }, // Stone Letter Pedestal
+      { x: 215, y: 465, w: 68, h: 56 },
+      { x: 690, y: 455, w: 72, h: 60 }
+    ],
+    exits: [
+      { x: 910, y: 255, w: 50, h: 150, to: 'garden', spawnX: 95, spawnY: 330, label: 'To Flower Garden →' }
+    ],
+    objects: [
+      {
+        id: 'forest-letter',
+        x: 348, y: 266, radius: 58,
+        label: 'Read Stone Letter [E]',
+        action: () => {
+          openDialogue('Carved Moonstone Letter', [
+            '"Somewhere in this forest, a melody has been waiting for you."',
+            '"Find the three missing notes, follow the silver lights, and perhaps you\'ll discover that the most beautiful part of this journey isn\'t the music."'
+          ]);
+        }
+      },
+      {
+        id: 'note-0',
+        x: 745, y: 235, radius: 54,
+        isNote: 0,
+        label: 'Collect Glowing Note I [E]',
+        action: () => collectNote(0, 'A silver musical note hovers beside the ancient oak, humming a gentle E note.')
+      }
+    ]
+  },
+
+  garden: {
+    name: 'The Moonlit Flower Garden',
+    keniziePos: { x: 470, y: 295 },
+    colliders: [
+      { x: 0, y: 0, w: 960, h: 110 },
+      { x: 0, y: 0, w: 55, h: 250 },
+      { x: 0, y: 410, w: 55, h: 230 },
+      { x: 0, y: 585, w: 960, h: 55 },
+      { x: 905, y: 0, w: 55, h: 250 },
+      { x: 905, y: 410, w: 55, h: 230 },
+      // Garden Hedge & Bench
+      { x: 415, y: 220, w: 110, h: 36 }, // Romantic Wooden Bench
+      { x: 200, y: 155, w: 110, h: 48 },
+      { x: 640, y: 155, w: 110, h: 48 }
+    ],
+    exits: [
+      { x: 0, y: 255, w: 50, h: 150, to: 'forest', spawnX: 855, spawnY: 330, label: '← Enchanted Forest' },
+      { x: 910, y: 255, w: 50, h: 150, to: 'musicroom', spawnX: 95, spawnY: 340, label: 'To Music Room →' }
+    ],
+    objects: [
+      {
+        id: 'flower-1', x: 235, y: 245, radius: 50, isFlower: true,
+        label: 'Pick Moonflower [E]',
+        action: () => pickFlower('flower-1')
+      },
+      {
+        id: 'flower-2', x: 695, y: 245, radius: 50, isFlower: true,
+        label: 'Pick Moonflower [E]',
+        action: () => pickFlower('flower-2')
+      },
+      {
+        id: 'flower-3', x: 280, y: 485, radius: 50, isFlower: true,
+        label: 'Pick Moonflower [E]',
+        action: () => pickFlower('flower-3')
+      },
+      {
+        id: 'garden-bench', x: 470, y: 245, radius: 64,
+        label: 'Sit on Garden Bench with Kenizie [E]',
+        action: () => triggerKenizieInteraction('sit')
+      },
+      {
+        id: 'note-1', x: 745, y: 475, radius: 54, isNote: 1,
+        label: 'Collect Glowing Note II [E]',
+        action: () => collectNote(1, 'Nestled among glowing lavender petals, the second musical note chimes softly.')
+      }
+    ]
+  },
+
+  musicroom: {
+    name: 'The Abandoned Music Room',
+    keniziePos: { x: 445, y: 315 },
+    colliders: [
+      { x: 0, y: 0, w: 960, h: 135 },
+      { x: 0, y: 0, w: 65, h: 260 },
+      { x: 0, y: 420, w: 65, h: 220 },
+      { x: 0, y: 580, w: 960, h: 60 },
+      { x: 895, y: 0, w: 65, h: 260 },
+      { x: 895, y: 420, w: 65, h: 220 },
+      // Bookshelves, Upright Piano & Harp
+      { x: 140, y: 135, w: 150, h: 48 },
+      { x: 670, y: 135, w: 150, h: 48 },
+      { x: 410, y: 155, w: 140, h: 64 }, // Upright Practice Piano
+      { x: 210, y: 455, w: 64, h: 52 }
+    ],
+    exits: [
+      { x: 0, y: 265, w: 55, h: 150, to: 'garden', spawnX: 855, spawnY: 330, label: '← Flower Garden' },
+      { x: 905, y: 265, w: 55, h: 150, to: 'clearing', spawnX: 95, spawnY: 350, label: 'To Moonlit Clearing →' }
+    ],
+    objects: [
+      {
+        id: 'practice-piano', x: 480, y: 228, radius: 66,
+        label: 'Play Old Upright Piano [E]',
+        action: () => {
+          openPianoPuzzle('practice');
+        }
+      },
+      {
+        id: 'sheet-music', x: 242, y: 475, radius: 56,
+        label: 'Inspect Dusty Sheet Music [E]',
+        action: () => {
+          openDialogue('Dusty Velvet Manuscript', [
+            'Between faded ink staves, a small silver margin note reads:',
+            '"When the three notes return to the grand piano beneath the full moon, play E - G - B - C\' - B to awaken the heart of the forest."'
+          ]);
+        }
+      },
+      {
+        id: 'note-2', x: 745, y: 220, radius: 56, isNote: 2,
+        label: 'Collect Glowing Note III [E]',
+        action: () => collectNote(2, 'Floating above the tall mahogany bookshelf, the third and final note drifts into your hand!')
+      }
+    ]
+  },
+
+  clearing: {
+    name: 'The Moonlit Piano Clearing',
+    keniziePos: { x: 420, y: 345 },
+    colliders: [
+      { x: 0, y: 0, w: 960, h: 165 },
+      { x: 0, y: 0, w: 55, h: 270 },
+      { x: 0, y: 430, w: 55, h: 210 },
+      { x: 0, y: 585, w: 960, h: 55 },
+      { x: 905, y: 0, w: 55, h: 640 },
+      // Grand Piano on Stone Dais
+      { x: 545, y: 265, w: 150, h: 95 }
+    ],
+    exits: [
+      { x: 0, y: 275, w: 50, h: 150, to: 'musicroom', spawnX: 850, spawnY: 340, label: '← Music Room' }
+    ],
+    objects: [
+      {
+        id: 'grand-piano', x: 615, y: 365, radius: 78,
+        label: 'Approach the Grand Piano [E]',
+        action: () => {
+          const count = STATE.notesCollected.filter(Boolean).length;
+          if (count < 3) {
+            openDialogue('The Silent Grand Piano', [
+              `The ivory keys are cold and silent under the moonlight. (${count}/3 missing notes found)`,
+              'Explore the Enchanted Forest, the Flower Garden, and the Abandoned Music Room to gather all three glowing notes.'
+            ]);
+          } else {
+            openPianoPuzzle('final');
+          }
+        }
+      }
+    ]
+  }
+};
+
+/* ============================================================================
+   4. DIALOGUE & ROMANTIC INTERACTIONS WITH KENIZIE
+   ============================================================================ */
+let dialogueQueue = [];
+let dialogueCallback = null;
+
+function openDialogue(speaker, lines, onComplete = null) {
+  STATE.dialogueActive = true;
+  dialogueQueue = [...lines];
+  dialogueCallback = onComplete;
+  document.getElementById('dialogue-speaker').textContent = speaker;
+  document.getElementById('dialogue-text').textContent = dialogueQueue.shift();
+  document.getElementById('dialogue-next-btn').textContent = dialogueQueue.length > 0 ? 'Next' : 'Close';
+  document.getElementById('dialogue-overlay').style.display = 'block';
+}
+
+document.getElementById('dialogue-next-btn').addEventListener('click', () => {
+  if (dialogueQueue.length > 0) {
+    document.getElementById('dialogue-text').textContent = dialogueQueue.shift();
+    document.getElementById('dialogue-next-btn').textContent = dialogueQueue.length > 0 ? 'Next' : 'Close';
+  } else {
+    document.getElementById('dialogue-overlay').style.display = 'none';
+    STATE.dialogueActive = false;
+    if (dialogueCallback) {
+      const cb = dialogueCallback;
+      dialogueCallback = null;
+      cb();
+    }
+  }
+});
+
+function spawnHearts(x, y, count = 8) {
+  for (let i = 0; i < count; i++) {
+    HEARTS.push({
+      x: x + (Math.random() - 0.5) * 36,
+      y: y - 10 + (Math.random() - 0.5) * 18,
+      vy: -26 - Math.random() * 22,
+      vx: (Math.random() - 0.5) * 18,
+      life: 1.4 + Math.random() * 0.6,
+      maxLife: 2.0,
+      size: 6 + Math.random() * 4
+    });
+  }
+}
+
+function openKenizieMenu() {
+  STATE.menuActive = true;
+  document.getElementById('hold-hands-btn').textContent = STATE.holdingHands ? 'Let Go of Hands' : 'Hold Hands';
+  document.getElementById('kenizie-menu').style.display = 'block';
+}
+
+function closeKenizieMenu() {
+  STATE.menuActive = false;
+  document.getElementById('kenizie-menu').style.display = 'none';
+}
+
+document.getElementById('close-kenizie-menu').addEventListener('click', closeKenizieMenu);
+
+document.querySelectorAll('#kenizie-menu [data-action]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const action = btn.getAttribute('data-action');
+    closeKenizieMenu();
+    triggerKenizieInteraction(action);
+  });
+});
+
+function triggerKenizieInteraction(action) {
+  const locationTalks = {
+    forest: [
+      'Kenizie: "You finally woke up, sleepyhead. Look at how quiet the woods are tonight..."',
+      'Kenizie: "Someone hid three glowing notes across the forest. Walk with me—I want to hear that piano come alive again with you."'
+    ],
+    garden: [
+      'Kenizie: "These moonflowers only bloom when the night is completely still. Look how silver the petals look."',
+      'Kenizie: "Honestly, though, I\'m still mostly distracted by your green eyes in this lighting."'
+    ],
+    musicroom: [
+      'Kenizie: "This old room feels like a secret kept just for the two of us."',
+      'Kenizie: "Try playing the upright piano if you want to warm up—I love watching your hands on the keys."'
+    ],
+    clearing: [
+      'Kenizie: "Look at the size of that moon, Alec... It feels like the whole sky leaned down to listen."',
+      'Kenizie: "Whenever you\'re ready, play the restored melody on the grand piano. I\'ll be right beside you."'
+    ]
+  };
+
+  if (action === 'hug') {
+    STATE.holdingHands = false;
+    PLAYER.x = KENIZIE.x - 16;
+    PLAYER.y = KENIZIE.y;
+    PLAYER.dir = 'right';
+    KENIZIE.dir = 'left';
+    STATE.interactionPose = 'hug';
+    STATE.poseTimer = 3.2;
+    SoundEngine.playChime('heart');
+    spawnHearts((PLAYER.x + KENIZIE.x) / 2, PLAYER.y - 16, 7);
+    openDialogue('Alec & Kenizie', [
+      'Alec: "Come here."',
+      'Kenizie: "I was waiting for you to say that."',
+      'Kenizie rests her head against your shoulder, her silver pendant glinting softly. "I think I could stay wrapped up like this forever."'
+    ], () => {
+      STATE.interactionPose = null;
+    });
+  } else if (action === 'kiss') {
+    STATE.holdingHands = false;
+    PLAYER.x = KENIZIE.x - 18;
+    PLAYER.y = KENIZIE.y;
+    PLAYER.dir = 'right';
+    KENIZIE.dir = 'left';
+    STATE.interactionPose = 'kiss';
+    STATE.poseTimer = 3.0;
+    SoundEngine.playChime('heart');
+    spawnHearts((PLAYER.x + KENIZIE.x) / 2, PLAYER.y - 22, 12);
+    openDialogue('Alec & Kenizie', [
+      'Alec: "Can I have a kiss?"',
+      'Kenizie: "You never even have to ask, my pretty boy."',
+      'She leans in and kisses you softly under the silver starlight.'
+    ], () => {
+      STATE.interactionPose = null;
+    });
+  } else if (action === 'holdHands') {
+    STATE.holdingHands = !STATE.holdingHands;
+    STATE.interactionPose = null;
+    if (STATE.holdingHands) {
+      KENIZIE.x = PLAYER.x + 26;
+      KENIZIE.y = PLAYER.y;
+      SoundEngine.playChime('heart');
+      spawnHearts(PLAYER.x + 13, PLAYER.y - 14, 5);
+      openDialogue('Kenizie', [
+        'Kenizie laces her fingers through yours with a warm smile.',
+        '"Let\'s explore together. Don\'t let go."'
+      ]);
+    } else {
+      openDialogue('Kenizie', [
+        'Kenizie squeezes your hand gently before stepping back.',
+        '"I\'ll stay right here and admire you while you look around."'
+      ]);
+    }
+  } else if (action === 'sit') {
+    STATE.holdingHands = false;
+    PLAYER.x = KENIZIE.x - 22;
+    PLAYER.y = KENIZIE.y + 4;
+    PLAYER.dir = 'down';
+    KENIZIE.dir = 'down';
+    STATE.interactionPose = 'sit';
+    STATE.poseTimer = 4.0;
+    SoundEngine.playChime('heart');
+    spawnHearts((PLAYER.x + KENIZIE.x) / 2, PLAYER.y - 14, 6);
+    openDialogue('Alec & Kenizie', [
+      'You sit side by side, leaning quietly against one another as fireflies drift past.',
+      'Kenizie: "Even the quietest moments with you are my favourite part of the world."'
+    ], () => {
+      STATE.interactionPose = null;
+    });
+  } else if (action === 'talk') {
+    openDialogue('Kenizie', locationTalks[STATE.scene] || locationTalks.forest);
+  } else if (action === 'compliment') {
+    const compliments = [
+      [
+        'Alec: "You look breathtaking tonight, Kenizie. Even the moonlight looks softer next to you."',
+        'Kenizie: "Stop it, you\'re making me blush... Look at you saying things like that with those green eyes."'
+      ],
+      [
+        'Alec: "I love that silver crescent clip in your hair—and everything about you."',
+        'Kenizie: "You always notice the smallest details, Alec. Come closer so I can kiss you for that."'
+      ]
+    ];
+    const pick = compliments[Math.floor(Math.random() * compliments.length)];
+    SoundEngine.playChime('heart');
+    spawnHearts(KENIZIE.x, KENIZIE.y - 18, 6);
+    openDialogue('Alec & Kenizie', pick);
+  } else if (action === 'flower') {
+    if (STATE.flowersInventory > 0) {
+      STATE.flowersInventory--;
+      STATE.flowersGiven++;
+      updateHUD();
+      SoundEngine.playChime('flower');
+      spawnHearts(KENIZIE.x, KENIZIE.y - 20, 10);
+      openDialogue('Alec & Kenizie', [
+        'You tuck a glowing silver-lavender moonflower gently into Kenizie\'s hand.',
+        'Kenizie: "You remembered that I love flowers? Look how it glows..."',
+        'Kenizie: "I\'m keeping this forever, Alec. Thank you, my love."'
+      ]);
+    } else {
+      openDialogue('Alec', [
+        'You don\'t have any moonflowers in your satchel right now.',
+        'Visit the Moonlit Flower Garden to gather glowing blossoms for Kenizie.'
+      ]);
+    }
+  }
+}
+
+/* ============================================================================
+   5. COLLECTIBLES & HUD UPDATES
+   ============================================================================ */
+function updateHUD() {
+  document.getElementById('location-title').textContent = SCENES[STATE.scene].name;
+  document.getElementById('flower-count').textContent = STATE.flowersInventory;
+
+  STATE.notesCollected.forEach((got, idx) => {
+    const pip = document.getElementById(`pip-${idx}`);
+    if (got) pip.classList.add('collected');
+  });
+
+  const count = STATE.notesCollected.filter(Boolean).length;
+  const questEl = document.getElementById('quest-text');
+  if (STATE.finaleTriggered) {
+    questEl.textContent = 'The melody is restored. Enjoy the moonlit night with Kenizie.';
+  } else if (count < 3) {
+    questEl.textContent = `Missing Notes Found: ${count}/3 — Explore the forest & spend time with Kenizie.`;
+  } else {
+    questEl.textContent = 'All 3 Notes Found! Head to the Moonlit Piano Clearing.';
+  }
+}
+
+function collectNote(index, message) {
+  if (STATE.notesCollected[index]) return;
+  STATE.notesCollected[index] = true;
+  SoundEngine.playChime('note');
+  spawnHearts(PLAYER.x, PLAYER.y - 20, 8);
+  updateHUD();
+  const total = STATE.notesCollected.filter(Boolean).length;
+  const extra = total === 3
+    ? 'You now have all three missing notes! Head east to the Moonlit Piano Clearing.'
+    : `You have collected ${total} of 3 missing musical notes.`;
+  openDialogue('Musical Note Discovered', [message, extra]);
+}
+
+function pickFlower(flowerId) {
+  if (STATE.pickedFlowers.has(flowerId)) return;
+  STATE.pickedFlowers.add(flowerId);
+  STATE.flowersInventory++;
+  SoundEngine.playChime('flower');
+  updateHUD();
+  openDialogue('Moonflower Gathered', [
+    'You gently picked a luminous lavender moonflower.',
+    'Kenizie would love this—speak with her whenever you want to give it to her.'
+  ]);
+}
+
+/* ============================================================================
+   6. INTERACTIVE PIANO PUZZLE & FINALE SEQUENCE
+   ============================================================================ */
+let pianoMode = 'final';
+let targetSequence = ['E4', 'G4', 'B4', 'C5', 'B4'];
+let playerInputIndex = 0;
+let playingDemo = false;
+
+function openPianoPuzzle(mode) {
+  pianoMode = mode;
+  STATE.pianoActive = true;
+  playerInputIndex = 0;
+
+  if (mode === 'practice') {
+    document.getElementById('piano-modal-title').textContent = 'The Old Upright Piano';
+    document.getElementById('piano-status').textContent = 'A simple three-note warm-up melody. Repeat after the chime!';
+    targetSequence = ['E4', 'G4', 'B4'];
+  } else {
+    document.getElementById('piano-modal-title').textContent = 'The Moonlit Grand Piano';
+    document.getElementById('piano-status').textContent = 'Restore the lost melody: listen to the 5 notes, then play them back.';
+    targetSequence = ['E4', 'G4', 'B4', 'C5', 'B4'];
+  }
+
+  renderSequenceDots();
+  document.getElementById('piano-modal').style.display = 'block';
+  setTimeout(playTargetMelody, 450);
+}
+
+function closePianoPuzzle() {
+  STATE.pianoActive = false;
+  document.getElementById('piano-modal').style.display = 'none';
+}
+
+document.getElementById('close-piano-btn').addEventListener('click', closePianoPuzzle);
+document.getElementById('replay-melody-btn').addEventListener('click', () => {
+  if (!playingDemo) {
+    playerInputIndex = 0;
+    renderSequenceDots();
+    playTargetMelody();
+  }
+});
+
+function renderSequenceDots() {
+  const container = document.getElementById('sequence-display');
+  container.innerHTML = '';
+  const labels = { C4: 'C', D4: 'D', E4: 'E', G4: 'G', A4: 'A', B4: 'B', C5: "C'" };
+  targetSequence.forEach((note, idx) => {
+    const dot = document.createElement('div');
+    dot.className = 'seq-dot' + (idx < playerInputIndex ? ' done' : '');
+    dot.id = `seq-dot-${idx}`;
+    dot.textContent = labels[note] || note;
+    container.appendChild(dot);
+  });
+}
+
+function playTargetMelody() {
+  playingDemo = true;
+  document.getElementById('piano-status').textContent = 'Listening to the melody...';
+  targetSequence.forEach((note, i) => {
+    setTimeout(() => {
+      SoundEngine.playPianoNote(note, 0.85, 0, 0.22);
+      const keyBtn = document.querySelector(`.piano-key[data-note="${note}"]`);
+      const dotEl = document.getElementById(`seq-dot-${i}`);
+      if (keyBtn) keyBtn.classList.add('lit');
+      if (dotEl) dotEl.classList.add('active');
+      setTimeout(() => {
+        if (keyBtn) keyBtn.classList.remove('lit');
+        if (dotEl) dotEl.classList.remove('active');
+      }, 360);
+    }, i * 520);
+  });
+
+  setTimeout(() => {
+    playingDemo = false;
+    document.getElementById('piano-status').textContent = 'Your turn! Play the notes in order.';
+  }, targetSequence.length * 520 + 150);
+}
+
+document.querySelectorAll('.piano-key').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const note = btn.getAttribute('data-note');
+    SoundEngine.playPianoNote(note, 0.9, 0, 0.24);
+    if (!STATE.pianoActive || playingDemo) return;
+
+    const expected = targetSequence[playerInputIndex];
+    if (note === expected) {
+      btn.classList.add('lit');
+      setTimeout(() => btn.classList.remove('lit'), 220);
+      playerInputIndex++;
+      renderSequenceDots();
+
+      if (playerInputIndex >= targetSequence.length) {
+        playingDemo = true;
+        document.getElementById('piano-status').textContent = 'Beautiful! The melody resonates through the night...';
+        setTimeout(() => {
+          playingDemo = false;
+          closePianoPuzzle();
+          if (pianoMode === 'practice') {
+            STATE.warmUpDone = true;
+            spawnHearts(KENIZIE.x, KENIZIE.y - 16, 7);
+            openDialogue('Kenizie', [
+              'Kenizie claps softly from beside the upright piano.',
+              '"You played that so effortlessly, Alec. Now imagine how magical the grand piano under the moon will sound."'
+            ]);
+          } else {
+            triggerGrandFinale();
+          }
+        }, 700);
+      }
+    } else {
+      btn.classList.add('wrong');
+      SoundEngine.playChime('error');
+      document.getElementById('piano-status').textContent = 'Not quite—take your time and try from the beginning of the phrase.';
+      playerInputIndex = 0;
+      renderSequenceDots();
+      setTimeout(() => btn.classList.remove('wrong'), 320);
+    }
+  });
+});
+
+function triggerGrandFinale() {
+  STATE.finaleTriggered = true;
+  STATE.forestLit = true;
+  STATE.holdingHands = false;
+  updateHUD();
+
+  // Position Alec and Kenizie together in front of the glowing moonlit piano
+  PLAYER.x = 490;
+  PLAYER.y = 405;
+  KENIZIE.x = 512;
+  KENIZIE.y = 405;
+  PLAYER.dir = 'right';
+  KENIZIE.dir = 'left';
+
+  SoundEngine.playFinaleLullaby();
+
+  // Step 1: Forest illuminates & Kenizie hugs Alec
+  STATE.interactionPose = 'hug';
+  spawnHearts(500, 385, 22);
+
+  // Step 2: Kiss under the giant moon
+  setTimeout(() => {
+    STATE.interactionPose = 'kiss';
+    spawnHearts(500, 380, 28);
+  }, 2600);
+
+  // Step 3: Smooth transition into the handwritten Christmas letter
+  setTimeout(() => {
+    const overlay = document.getElementById('letter-overlay');
+    overlay.style.display = 'flex';
+    requestAnimationFrame(() => {
+      overlay.classList.add('visible');
+    });
+  }, 5600);
+}
+
+document.getElementById('return-to-clearing-btn').addEventListener('click', () => {
+  const overlay = document.getElementById('letter-overlay');
+  overlay.classList.remove('visible');
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    STATE.interactionPose = 'sit';
+    PLAYER.dir = 'down';
+    KENIZIE.dir = 'down';
+  }, 800);
+});
+
+/* ============================================================================
+   7. INPUT HANDLING & SCENE TRANSITIONS
+   ============================================================================ */
+const KEYS = {};
+window.addEventListener('keydown', e => {
+  KEYS[e.key.toLowerCase()] = true;
+  if (e.key.toLowerCase() === 'e' || e.key === ' ') {
+    if (STATE.dialogueActive) {
+      e.preventDefault();
+      document.getElementById('dialogue-next-btn').click();
+    } else if (STATE.started && !STATE.menuActive && !STATE.pianoActive) {
+      e.preventDefault();
+      handleContextInteract();
+    }
+  } else if (e.key === 'Escape') {
+    if (STATE.menuActive) closeKenizieMenu();
+    if (STATE.pianoActive) closePianoPuzzle();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  KEYS[e.key.toLowerCase()] = false;
+});
+
+document.getElementById('interact-prompt').addEventListener('click', () => {
+  if (STATE.started && !STATE.dialogueActive && !STATE.menuActive && !STATE.pianoActive) {
+    handleContextInteract();
+  }
+});
+
+document.getElementById('sound-btn').addEventListener('click', () => {
+  const on = SoundEngine.toggle();
+  document.getElementById('sound-btn').textContent = `Sound: ${on ? 'On' : 'Off'}`;
+});
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('title-screen').style.display = 'none';
+  STATE.started = true;
+  SoundEngine.playChime('note');
+  updateHUD();
+  openDialogue('The Enchanted Forest', [
+    'You awaken beneath a canopy of silver stars and whispering violet leaves.',
+    'Nearby stands Kenizie, waiting for you beside a glowing stone pedestal.'
+  ]);
+});
+
+function getClosestInteractable() {
+  // Priority 1: Kenizie
+  const distKenizie = Math.hypot(PLAYER.x - KENIZIE.x, PLAYER.y - KENIZIE.y);
+  if (distKenizie < 66) {
+    return {
+      label: 'Spend Time with Kenizie [E]',
+      action: openKenizieMenu
+    };
+  }
+
+  // Priority 2: Scene Objects
+  const sceneData = SCENES[STATE.scene];
+  for (const obj of sceneData.objects) {
+    if (obj.isNote !== undefined && STATE.notesCollected[obj.isNote]) continue;
+    if (obj.isFlower && STATE.pickedFlowers.has(obj.id)) continue;
+    const d = Math.hypot(PLAYER.x - obj.x, PLAYER.y - obj.y);
+    if (d < obj.radius) {
+      return obj;
+    }
+  }
+  return null;
+}
+
+function handleContextInteract() {
+  const target = getClosestInteractable();
+  if (target && target.action) {
+    target.action();
+  }
+}
+
+function switchScene(targetScene, spawnX, spawnY) {
+  STATE.scene = targetScene;
+  STATE.interactionPose = null;
+  PLAYER.x = spawnX;
+  PLAYER.y = spawnY;
+
+  if (STATE.holdingHands) {
+    KENIZIE.x = Math.min(880, Math.max(80, spawnX + 26));
+    KENIZIE.y = spawnY;
+  } else {
+    KENIZIE.x = SCENES[targetScene].keniziePos.x;
+    KENIZIE.y = SCENES[targetScene].keniziePos.y;
+  }
+  KENIZIE.dir = 'down';
+  STATE.transitionAlpha = 1;
+  updateHUD();
+}
+
+function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+function canMoveTo(nx, ny) {
+  // Foot hitbox for smooth Zelda-style top-down navigation
+  const boxX = nx - 11;
+  const boxY = ny + 6;
+  const boxW = 22;
+  const boxH = 14;
+  const colliders = SCENES[STATE.scene].colliders;
+  for (const c of colliders) {
+    if (rectsOverlap(boxX, boxY, boxW, boxH, c.x, c.y, c.w, c.h)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* ============================================================================
+   8. ZELDA-INSPIRED 2D RPG PIXEL CHARACTER RENDERER (ALEC & KENIZIE)
+   ============================================================================ */
+function pxRect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function drawRPGCharacter(charType, x, y, dir, walkFrame, isMoving, pose) {
+  const cx = Math.round(x);
+  const cy = Math.round(y);
+  const bob = pose === 'sit' ? 6 : (isMoving ? Math.sin(walkFrame * 8) * 1.8 : Math.sin(STATE.time * 2.4) * 0.8);
+  const stride = isMoving ? Math.sin(walkFrame * 8) * 3.5 : 0;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(5, 3, 14, 0.52)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 21, 14, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (charType === 'alec') {
+    // --- ALEC: Mature Fantasy Adventurer (Chestnut brown hair, emerald green eyes, midnight-indigo travel coat & silver clasps) ---
+    const skin = '#f2cbb0';
+    const skinShade = '#d9a786';
+    const hair = '#4a2e1b';
+    const hairHi = '#6e472b';
+    const coat = '#1d264f';
+    const coatShade = '#121836';
+    const tunic = '#333f73';
+    const silver = '#dce3fa';
+    const pants = '#181929';
+    const boots = '#2d1e18';
+
+    // Flowing dark cloak behind back
+    if (dir !== 'down') {
+      pxRect(cx - 10, cy - 3 + bob, 20, 20, '#141a38');
+    } else {
+      pxRect(cx - 11, cy - 2 + bob, 22, 19, '#121733');
+    }
+
+    // Legs & Boots
+    if (pose === 'sit') {
+      pxRect(cx - 8, cy + 12, 7, 7, pants);
+      pxRect(cx + 1, cy + 12, 7, 7, pants);
+      pxRect(cx - 9, cy + 17, 8, 4, boots);
+      pxRect(cx + 1, cy + 17, 8, 4, boots);
+    } else {
+      pxRect(cx - 7, cy + 9, 6, 8 + stride * 0.4, pants);
+      pxRect(cx + 1, cy + 9, 6, 8 - stride * 0.4, pants);
+      pxRect(cx - 8, cy + 16 + stride * 0.4, 7, 5, boots);
+      pxRect(cx + 1, cy + 16 - stride * 0.4, 7, 5, boots);
+    }
+
+    // Torso & Tailored Adventurer Coat
+    pxRect(cx - 9, cy - 4 + bob, 18, 14, coat);
+    pxRect(cx - 5, cy - 3 + bob, 10, 12, tunic);
+    // Silver coat trim & belt
+    pxRect(cx - 6, cy - 3 + bob, 1.5, 12, silver);
+    pxRect(cx + 4.5, cy - 3 + bob, 1.5, 12, silver);
+    pxRect(cx - 9, cy + 6 + bob, 18, 2.5, '#2b1d16');
+    pxRect(cx - 2, cy + 5.5 + bob, 4, 3.5, silver);
+
+    // Arms
+    if (pose === 'hug') {
+      pxRect(cx + 6, cy - 2 + bob, 11, 5, coat);
+      pxRect(cx + 15, cy - 1 + bob, 4, 4, skin);
+    } else {
+      pxRect(cx - 12, cy - 3 + bob - stride * 0.3, 4, 11, coatShade);
+      pxRect(cx + 8, cy - 3 + bob + stride * 0.3, 4, 11, coatShade);
+      pxRect(cx - 12, cy + 7 + bob - stride * 0.3, 4, 3, skin);
+      pxRect(cx + 8, cy + 7 + bob + stride * 0.3, 4, 3, skin);
+    }
+
+    // Neck & Head
+    pxRect(cx - 3, cy - 7 + bob, 6, 4, skinShade);
+    pxRect(cx - 8, cy - 21 + bob, 16, 15, skin);
+    pxRect(cx - 7, cy - 7 + bob, 14, 2, skinShade);
+
+    // Facial Features (Emerald Green Eyes!)
+    if (dir === 'down') {
+      if (pose === 'kiss') {
+        pxRect(cx - 5, cy - 14 + bob, 3, 1.5, '#3b2416');
+        pxRect(cx + 2, cy - 14 + bob, 3, 1.5, '#3b2416');
+      } else {
+        pxRect(cx - 5, cy - 15 + bob, 3, 3, '#2eb872'); // Emerald green eye
+        pxRect(cx + 2, cy - 15 + bob, 3, 3, '#2eb872');
+        pxRect(cx - 4, cy - 15 + bob, 1.5, 1.5, '#b8ffd9'); // Eye glint
+        pxRect(cx + 3, cy - 15 + bob, 1.5, 1.5, '#b8ffd9');
+      }
+    } else if (dir === 'left') {
+      if (pose === 'kiss') {
+        pxRect(cx - 6, cy - 14 + bob, 3, 1.5, '#3b2416');
+      } else {
+        pxRect(cx - 6, cy - 15 + bob, 3, 3, '#2eb872');
+        pxRect(cx - 6, cy - 15 + bob, 1.5, 1.5, '#b8ffd9');
+      }
+    } else if (dir === 'right') {
+      if (pose === 'kiss') {
+        pxRect(cx + 3, cy - 14 + bob, 3, 1.5, '#3b2416');
+      } else {
+        pxRect(cx + 3, cy - 15 + bob, 3, 3, '#2eb872');
+        pxRect(cx + 4, cy - 15 + bob, 1.5, 1.5, '#b8ffd9');
+      }
+    }
+
+    // Tousled Chestnut-Brown Hair
+    pxRect(cx - 9, cy - 24 + bob, 18, 6, hair);
+    pxRect(cx - 7, cy - 25 + bob, 14, 3, hairHi);
+    if (dir === 'up') {
+      pxRect(cx - 9, cy - 22 + bob, 18, 15, hair);
+      pxRect(cx - 6, cy - 20 + bob, 12, 8, hairHi);
+    } else {
+      pxRect(cx - 9, cy - 20 + bob, 3, 8, hair);
+      pxRect(cx + 6, cy - 20 + bob, 3, 8, hair);
+      // Side-swept bangs
+      pxRect(cx - 6, cy - 19 + bob, 5, 3, hair);
+      pxRect(cx + 1, cy - 19 + bob, 6, 2.5, hairHi);
+    }
+
+  } else {
+    // --- KENIZIE: Warm darker olive/bronze skin tone, alternative dark-plum/charcoal/silver aesthetic, wavy dark-brown hair with silver crescent clip ---
+    const skin = '#b88362';
+    const skinShade = '#966446';
+    const hair = '#261714';
+    const hairWave = '#3d2620';
+    const bodice = '#181524';
+    const skirtDark = '#2d1c42';
+    const skirtPlum = '#4a2b69';
+    const silver = '#e4e7fa';
+    const boots = '#14121c';
+
+    // Long wavy dark hair back layer
+    pxRect(cx - 10, cy - 20 + bob, 20, 23, hair);
+    pxRect(cx - 9, cy - 16 + bob, 3, 18, hairWave);
+    pxRect(cx + 6, cy - 16 + bob, 3, 18, hairWave);
+
+    // Legs & Alternative Dark Boots
+    if (pose === 'sit') {
+      pxRect(cx - 7, cy + 12, 6, 6, skinShade);
+      pxRect(cx + 1, cy + 12, 6, 6, skinShade);
+      pxRect(cx - 8, cy + 16, 7, 5, boots);
+      pxRect(cx + 1, cy + 16, 7, 5, boots);
+    } else {
+      pxRect(cx - 6, cy + 11, 5, 6 + stride * 0.35, skinShade);
+      pxRect(cx + 1, cy + 11, 5, 6 - stride * 0.35, skinShade);
+      pxRect(cx - 7, cy + 15 + stride * 0.35, 6, 6, boots);
+      pxRect(cx + 1, cy + 15 - stride * 0.35, 6, 6, boots);
+      // Silver boot buckles
+      pxRect(cx - 5, cy + 16 + stride * 0.35, 2, 1.5, silver);
+      pxRect(cx + 3, cy + 16 - stride * 0.35, 2, 1.5, silver);
+    }
+
+    // Layered Alternative Dress (Charcoal/Black Corset Bodice + Plum Layered Skirt + Silver Trim)
+    pxRect(cx - 8, cy - 4 + bob, 16, 9, bodice);
+    // Silver corset lacing detail
+    pxRect(cx - 2, cy - 2 + bob, 4, 1.5, silver);
+    pxRect(cx - 2, cy + 1 + bob, 4, 1.5, silver);
+
+    // Flowing dark-purple layered skirt
+    pxRect(cx - 10, cy + 4 + bob, 20, 9, skirtDark);
+    pxRect(cx - 8, cy + 5 + bob, 16, 6, skirtPlum);
+    // Delicate silver lace hem
+    for (let lx = -9; lx <= 7; lx += 4) {
+      pxRect(cx + lx, cy + 12 + bob, 2, 1.5, silver);
+    }
+
+    // Arms & Silver Bracelets
+    if (pose === 'hug') {
+      pxRect(cx - 15, cy - 2 + bob, 10, 4.5, skin);
+    } else {
+      pxRect(cx - 11, cy - 3 + bob + stride * 0.3, 3.5, 11, skin);
+      pxRect(cx + 7.5, cy - 3 + bob - stride * 0.3, 3.5, 11, skin);
+      // Silver wrist cuff
+      pxRect(cx - 11, cy + 5 + bob + stride * 0.3, 3.5, 1.5, silver);
+      pxRect(cx + 7.5, cy + 5 + bob - stride * 0.3, 3.5, 1.5, silver);
+    }
+
+    // Neck + Choker with Silver Pendant
+    pxRect(cx - 3, cy - 7 + bob, 6, 4, skinShade);
+    pxRect(cx - 4, cy - 6.5 + bob, 8, 2, '#120f1c');
+    pxRect(cx - 1, cy - 5.5 + bob, 2, 2, silver);
+
+    // Head
+    pxRect(cx - 7.5, cy - 21 + bob, 15, 15, skin);
+    pxRect(cx - 6.5, cy - 7 + bob, 13, 1.5, skinShade);
+
+    // Facial Features (Warm Brown Eyes & Subtle Dark Eyeliner)
+    if (dir === 'down') {
+      if (pose === 'kiss') {
+        pxRect(cx - 5, cy - 14 + bob, 3, 1.5, '#1f120f');
+        pxRect(cx + 2, cy - 14 + bob, 3, 1.5, '#1f120f');
+      } else {
+        pxRect(cx - 5.5, cy - 15.5 + bob, 3.5, 1, '#140c14'); // Winged liner
+        pxRect(cx + 2, cy - 15.5 + bob, 3.5, 1, '#140c14');
+        pxRect(cx - 5, cy - 14.5 + bob, 3, 3, '#3b2016'); // Rich brown eyes
+        pxRect(cx + 2, cy - 14.5 + bob, 3, 3, '#3b2016');
+        pxRect(cx - 4, cy - 14.5 + bob, 1.2, 1.2, '#f5e6dc');
+        pxRect(cx + 3, cy - 14.5 + bob, 1.2, 1.2, '#f5e6dc');
+      }
+    } else if (dir === 'left') {
+      if (pose === 'kiss') {
+        pxRect(cx - 6, cy - 14 + bob, 3, 1.5, '#1f120f');
+      } else {
+        pxRect(cx - 6.5, cy - 15.5 + bob, 3.5, 1, '#140c14');
+        pxRect(cx - 6, cy - 14.5 + bob, 3, 3, '#3b2016');
+        pxRect(cx - 5.5, cy - 14.5 + bob, 1.2, 1.2, '#f5e6dc');
+      }
+    } else if (dir === 'right') {
+      if (pose === 'kiss') {
+        pxRect(cx + 3, cy - 14 + bob, 3, 1.5, '#1f120f');
+      } else {
+        pxRect(cx + 3, cy - 15.5 + bob, 3.5, 1, '#140c14');
+        pxRect(cx + 3, cy - 14.5 + bob, 3, 3, '#3b2016');
+        pxRect(cx + 4, cy - 14.5 + bob, 1.2, 1.2, '#f5e6dc');
+      }
+    }
+
+    // Hair Crown, Framing Strands & Silver Crescent Moon Hairclip
+    pxRect(cx - 8.5, cy - 24 + bob, 17, 6, hair);
+    pxRect(cx - 6, cy - 25 + bob, 12, 2.5, hairWave);
+    if (dir === 'up') {
+      pxRect(cx - 9.5, cy - 22 + bob, 19, 22, hair);
+      pxRect(cx - 6, cy - 18 + bob, 12, 14, hairWave);
+    } else {
+      pxRect(cx - 9, cy - 20 + bob, 3, 16, hair);
+      pxRect(cx + 6, cy - 20 + bob, 3, 16, hair);
+      // Soft parted bangs
+      pxRect(cx - 6, cy - 19 + bob, 4, 3, hair);
+      pxRect(cx + 2, cy - 19 + bob, 4, 3, hair);
+      // Silver crescent hair accessory
+      pxRect(cx + 4.5, cy - 20.5 + bob, 2.5, 2.5, silver);
+    }
+  }
+}
+
+/* ============================================================================
+   9. LAYERED TOP-DOWN RPG ENVIRONMENT ARTWORK
+   ============================================================================ */
+function drawMoonAndSky(moonScale = 1, bright = false) {
+  const grad = ctx.createLinearGradient(0, 0, 0, 220);
+  grad.addColorStop(0, bright ? '#1a1645' : '#09071a');
+  grad.addColorStop(1, bright ? '#2e226b' : '#161136');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 960, 220);
+
+  // Twinkling stars
+  for (let i = 0; i < 48; i++) {
+    const sx = (i * 197) % 950 + 5;
+    const sy = (i * 83) % 145 + 8;
+    const twinkle = 0.4 + 0.6 * Math.sin(STATE.time * 2.2 + i);
+    ctx.fillStyle = `rgba(232, 236, 255, ${twinkle})`;
+    ctx.fillRect(sx, sy, (i % 3 === 0) ? 2.5 : 1.5, (i % 3 === 0) ? 2.5 : 1.5);
+  }
+
+  // Radiant Silver Moon
+  const mx = moonScale > 1.3 ? 615 : 790;
+  const my = moonScale > 1.3 ? 88 : 66;
+  const mr = 32 * moonScale;
+
+  const halo = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.2);
+  halo.addColorStop(0, bright ? 'rgba(235, 238, 255, 0.48)' : 'rgba(199, 184, 234, 0.28)');
+  halo.addColorStop(1, 'rgba(199, 184, 234, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#eef0ff';
+  ctx.beginPath();
+  ctx.arc(mx, my, mr, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(182, 188, 224, 0.35)';
+  ctx.beginPath();
+  ctx.arc(mx - mr * 0.28, my - mr * 0.15, mr * 0.22, 0, Math.PI * 2);
+  ctx.arc(mx + mr * 0.25, my + mr * 0.2, mr * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawRPGTree(tx, ty, scale = 1) {
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.scale(scale, scale);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(6, 4, 16, 0.55)';
+  ctx.beginPath();
+  ctx.ellipse(0, 26, 36, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Trunk
+  pxRect(-7, 2, 14, 24, '#241826');
+  pxRect(-3, 2, 5, 24, '#362438');
+
+  // Layered Zelda-style pine/oak foliage
+  const layers = [
+    { y: -4, rx: 34, ry: 20, col: '#171438' },
+    { y: -14, rx: 30, ry: 18, col: '#221d52' },
+    { y: -25, rx: 24, ry: 15, col: '#312970' },
+    { y: -35, rx: 16, ry: 11, col: '#483d99' }
+  ];
+  layers.forEach(l => {
+    ctx.fillStyle = l.col;
+    ctx.beginPath();
+    ctx.ellipse(0, l.y, l.rx, l.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Silver moonlight rim on top foliage
+  ctx.fillStyle = 'rgba(205, 212, 255, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(-4, -38, 11, 5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawGlowingMushroom(mx, my) {
+  const glow = 0.6 + 0.4 * Math.sin(STATE.time * 3 + mx);
+  ctx.fillStyle = `rgba(130, 235, 245, ${0.22 * glow})`;
+  ctx.beginPath();
+  ctx.arc(mx, my - 4, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  pxRect(mx - 1.5, my - 4, 3, 6, '#d9d4f2');
+  ctx.fillStyle = '#7ce8ff';
+  ctx.beginPath();
+  ctx.arc(mx, my - 4, 5.5, Math.PI, 0);
+  ctx.fill();
+}
+
+function drawMoonflower(fx, fy, picked = false) {
+  if (picked) {
+    // Remaining green stem & leaves
+    pxRect(fx - 1, fy - 2, 2, 7, '#2c5954');
+    pxRect(fx - 5, fy + 1, 4, 2, '#387069');
+    pxRect(fx + 1, fy + 1, 4, 2, '#387069');
+    return;
+  }
+
+  const pulse = 0.75 + 0.25 * Math.sin(STATE.time * 3.2 + fx);
+  const halo = ctx.createRadialGradient(fx, fy - 4, 2, fx, fy - 4, 22);
+  halo.addColorStop(0, `rgba(214, 184, 255, ${0.55 * pulse})`);
+  halo.addColorStop(1, 'rgba(214, 184, 255, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(fx, fy - 4, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  pxRect(fx - 1, fy - 2, 2, 8, '#38736b');
+  // Petals
+  ctx.fillStyle = '#d7b8ff';
+  ctx.beginPath();
+  ctx.arc(fx - 4, fy - 5, 3.5, 0, Math.PI * 2);
+  ctx.arc(fx + 4, fy - 5, 3.5, 0, Math.PI * 2);
+  ctx.arc(fx, fy - 8, 3.5, 0, Math.PI * 2);
+  ctx.arc(fx, fy - 2, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff5c2';
+  ctx.beginPath();
+  ctx.arc(fx, fy - 5, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawFloatingNote(nx, ny, index) {
+  if (STATE.notesCollected[index]) return;
+  const bob = Math.sin(STATE.time * 3.4 + index * 2) * 5;
+  const y = ny + bob;
+
+  const halo = ctx.createRadialGradient(nx, y, 3, nx, y, 28);
+  halo.addColorStop(0, 'rgba(245, 215, 142, 0.72)');
+  halo.addColorStop(0.5, 'rgba(199, 184, 234, 0.3)');
+  halo.addColorStop(1, 'rgba(199, 184, 234, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(nx, y, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eighth note pixel symbol
+  ctx.fillStyle = '#fff4c4';
+  ctx.beginPath();
+  ctx.ellipse(nx - 3, y + 5, 5, 3.8, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  pxRect(nx + 0.5, y - 9, 2.5, 14, '#fff4c4');
+  pxRect(nx + 0.5, y - 9, 7, 3, '#fff4c4');
+}
+
+function drawSceneBackground() {
+  const bright = STATE.forestLit;
+
+  if (STATE.scene === 'forest') {
+    drawMoonAndSky(1.0, bright);
+
+    // Rich dark-indigo & violet forest ground
+    const ground = ctx.createLinearGradient(0, 115, 0, 640);
+    ground.addColorStop(0, bright ? '#231c4f' : '#120e2b');
+    ground.addColorStop(1, bright ? '#1a153d' : '#0c091f');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 115, 960, 525);
+
+    // Winding cobblestone forest path
+    ctx.fillStyle = '#252047';
+    ctx.beginPath();
+    ctx.moveTo(120, 365);
+    ctx.quadraticCurveTo(460, 310, 960, 335);
+    ctx.lineTo(960, 395);
+    ctx.quadraticCurveTo(460, 375, 120, 425);
+    ctx.closePath();
+    ctx.fill();
+
+    // Stepping stones
+    ctx.fillStyle = '#383266';
+    for (let sx = 160; sx < 930; sx += 44) {
+      const sy = 355 + Math.sin(sx * 0.01) * 16;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 13, 7, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Grass tufts & glowing mushrooms
+    for (let i = 0; i < 38; i++) {
+      const gx = (i * 137 + 40) % 880 + 40;
+      const gy = (i * 97 + 150) % 420 + 145;
+      pxRect(gx, gy, 2, 5, bright ? '#3f3880' : '#231e4d');
+      pxRect(gx + 3, gy + 1, 2, 4, bright ? '#4c4496' : '#2b255c');
+    }
+    drawGlowingMushroom(290, 295);
+    drawGlowingMushroom(635, 225);
+    drawGlowingMushroom(585, 495);
+
+    // Carved Stone Letter Pedestal
+    pxRect(332, 250, 32, 34, '#36335c');
+    pxRect(328, 245, 40, 8, '#534f87');
+    pxRect(338, 239, 20, 6, '#e6e8fa'); // Glowing parchment scroll
+
+    // Trees
+    drawRPGTree(185, 175, 1.15);
+    drawRPGTree(715, 165, 1.2);
+    drawRPGTree(248, 485, 1.1);
+    drawRPGTree(725, 475, 1.15);
+    for (let bx = 65; bx <= 900; bx += 85) {
+      drawRPGTree(bx, 112, 0.95);
+    }
+
+    drawFloatingNote(745, 235, 0);
+
+  } else if (STATE.scene === 'garden') {
+    drawMoonAndSky(1.05, bright);
+
+    const ground = ctx.createLinearGradient(0, 110, 0, 640);
+    ground.addColorStop(0, bright ? '#251e54' : '#141030');
+    ground.addColorStop(1, bright ? '#1b1640' : '#0d0a21');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 110, 960, 530);
+
+    // Silver-stone garden walkway
+    ctx.fillStyle = '#292452';
+    ctx.fillRect(0, 305, 960, 68);
+    ctx.fillRect(435, 245, 70, 125);
+
+    // Decorative Stone Flowerbeds
+    const beds = [
+      { x: 185, y: 150, w: 145, h: 65 },
+      { x: 625, y: 150, w: 145, h: 65 },
+      { x: 185, y: 440, w: 170, h: 75 },
+      { x: 615, y: 440, w: 175, h: 75 }
+    ];
+    beds.forEach(b => {
+      pxRect(b.x, b.y, b.w, b.h, '#373263');
+      pxRect(b.x + 5, b.y + 5, b.w - 10, b.h - 10, '#181438');
+      for (let fx = b.x + 18; fx < b.x + b.w - 14; fx += 24) {
+        for (let fy = b.y + 18; fy < b.y + b.h - 10; fy += 24) {
+          drawMoonflower(fx, fy, false);
+        }
+      }
+    });
+
+    // Romantic Wooden Love-Seat Bench
+    pxRect(420, 224, 100, 14, '#4d3246');
+    pxRect(420, 238, 100, 16, '#66435d');
+    pxRect(424, 254, 8, 8, '#2b1b28');
+    pxRect(508, 254, 8, 8, '#2b1b28');
+
+    // Collectible Moonflowers
+    drawMoonflower(235, 245, STATE.pickedFlowers.has('flower-1'));
+    drawMoonflower(695, 245, STATE.pickedFlowers.has('flower-2'));
+    drawMoonflower(280, 485, STATE.pickedFlowers.has('flower-3'));
+
+    drawFloatingNote(745, 475, 1);
+
+  } else if (STATE.scene === 'musicroom') {
+    // Interior Stone & Timber Walls
+    ctx.fillStyle = '#15102b';
+    ctx.fillRect(0, 0, 960, 145);
+
+    // Tall Gothic Moonlit Windows casting light beams onto the floor
+    [220, 480, 740].forEach(wx => {
+      ctx.fillStyle = '#2b2459';
+      ctx.beginPath();
+      ctx.arc(wx, 64, 34, Math.PI, 0);
+      ctx.lineTo(wx + 34, 125);
+      ctx.lineTo(wx - 34, 125);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#8992d6';
+      ctx.beginPath();
+      ctx.arc(wx, 64, 28, Math.PI, 0);
+      ctx.lineTo(wx + 28, 120);
+      ctx.lineTo(wx - 28, 120);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Warm Magical Wooden Plank Floor
+    ctx.fillStyle = '#24192e';
+    ctx.fillRect(45, 135, 870, 455);
+    ctx.strokeStyle = '#181021';
+    ctx.lineWidth = 2;
+    for (let py = 165; py < 585; py += 28) {
+      ctx.beginPath();
+      ctx.moveTo(45, py);
+      ctx.lineTo(915, py);
+      ctx.stroke();
+    }
+
+    // Moonbeam floor reflections
+    ctx.fillStyle = 'rgba(173, 182, 245, 0.08)';
+    [220, 480, 740].forEach(wx => {
+      ctx.beginPath();
+      ctx.moveTo(wx - 28, 135);
+      ctx.lineTo(wx + 28, 135);
+      ctx.lineTo(wx + 55, 310);
+      ctx.lineTo(wx - 55, 310);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Ornate Velvet Rug
+    pxRect(310, 260, 340, 175, '#3b1f47');
+    pxRect(320, 270, 320, 155, '#281533');
+    ctx.strokeStyle = '#c9a66b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(324, 274, 312, 147);
+
+    // Tall Bookshelves
+    [145, 675].forEach(bx => {
+      pxRect(bx, 118, 140, 66, '#2b1b26');
+      for (let sy = 126; sy <= 164; sy += 18) {
+        pxRect(bx + 6, sy, 128, 12, '#170e15');
+        for (let bookX = bx + 10; bookX < bx + 125; bookX += 11) {
+          pxRect(bookX, sy + 2, 8, 10, (bookX % 22 === 0) ? '#5e3c73' : '#3d4f7d');
+        }
+      }
+    });
+
+    // Upright Practice Piano
+    pxRect(415, 148, 130, 68, '#1a121c');
+    pxRect(421, 154, 118, 32, '#2d1f30');
+    pxRect(423, 188, 114, 12, '#f2f0fa'); // Ivory keys
+    for (let kx = 428; kx < 530; kx += 9) {
+      pxRect(kx, 188, 4, 7, '#141017');
+    }
+
+    // Small Table with Sheet Music
+    pxRect(216, 458, 52, 42, '#382332');
+    pxRect(228, 468, 26, 18, '#f5ebd6');
+
+    drawFloatingNote(745, 220, 2);
+
+  } else if (STATE.scene === 'clearing') {
+    drawMoonAndSky(1.55, bright);
+
+    // Luminous Moonlit Meadow
+    const ground = ctx.createLinearGradient(0, 165, 0, 640);
+    ground.addColorStop(0, bright ? '#2c2266' : '#151038');
+    ground.addColorStop(1, bright ? '#1f184d' : '#0d0924');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 165, 960, 475);
+
+    // Shimmering Starlight Pool on the left
+    const poolGrad = ctx.createRadialGradient(240, 240, 10, 240, 240, 95);
+    poolGrad.addColorStop(0, bright ? '#7382e6' : '#37418a');
+    poolGrad.addColorStop(1, bright ? '#352d7a' : '#1b1647');
+    ctx.fillStyle = poolGrad;
+    ctx.beginPath();
+    ctx.ellipse(240, 240, 95, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Circular Stone Dais for the Grand Piano
+    ctx.fillStyle = '#2d2859';
+    ctx.beginPath();
+    ctx.ellipse(620, 325, 118, 62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = bright ? '#f5d78e' : '#7b6eb5';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Grand Concert Piano
+    ctx.fillStyle = '#140f1c';
+    ctx.beginPath();
+    ctx.ellipse(625, 295, 66, 36, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    pxRect(558, 292, 92, 34, '#1b1426');
+    pxRect(564, 314, 78, 10, '#f7f5ff'); // Glowing keys
+    // Piano legs
+    pxRect(566, 326, 7, 26, '#120d1a');
+    pxRect(636, 326, 7, 26, '#120d1a');
+    pxRect(674, 306, 7, 24, '#120d1a');
+
+    // Ring of Moonflowers surrounding the clearing
+    const ringCoords = [
+      [485, 255], [755, 265], [475, 435], [755, 430],
+      [540, 485], [690, 485], [340, 470], [820, 360]
+    ];
+    ringCoords.forEach(([fx, fy]) => drawMoonflower(fx, fy, false));
+  }
+}
+
+/* ============================================================================
+   10. MAIN UPDATE & RENDER LOOP
+   ============================================================================ */
+let lastTimestamp = 0;
+
+function update(dt) {
+  if (!STATE.started) return;
+  STATE.time += dt;
+
+  // Fade transition
+  if (STATE.transitionAlpha > 0) {
+    STATE.transitionAlpha = Math.max(0, STATE.transitionAlpha - dt * 2.4);
+  }
+
+  // Update fireflies & snow
+  PARTICLES.forEach(p => {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.x < 10) p.x = 950;
+    if (p.x > 950) p.x = 10;
+    if (p.y < 20) p.y = 620;
+    if (p.y > 620) p.y = 20;
+  });
+
+  SNOWFLAKES.forEach(s => {
+    s.y += s.vy * dt;
+    s.x += Math.sin(STATE.time * 1.4 + s.drift) * 10 * dt;
+    if (s.y > 640) {
+      s.y = -5;
+      s.x = Math.random() * 960;
+    }
+  });
+
+  for (let i = HEARTS.length - 1; i >= 0; i--) {
+    const h = HEARTS[i];
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+    h.life -= dt;
+    if (h.life <= 0) HEARTS.splice(i, 1);
+  }
+
+  // Movement locked during dialogue, menus, piano puzzle, or romantic pose
+  const locked = STATE.dialogueActive || STATE.menuActive || STATE.pianoActive || STATE.interactionPose !== null;
+  PLAYER.moving = false;
+  KENIZIE.moving = false;
+
+  if (!locked) {
+    let dx = 0;
+    let dy = 0;
+    if (KEYS['w'] || KEYS['arrowup']) dy -= 1;
+    if (KEYS['s'] || KEYS['arrowdown']) dy += 1;
+    if (KEYS['a'] || KEYS['arrowleft']) dx -= 1;
+    if (KEYS['d'] || KEYS['arrowright']) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      dx /= len;
+      dy /= len;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        PLAYER.dir = dx < 0 ? 'left' : 'right';
+      } else {
+        PLAYER.dir = dy < 0 ? 'up' : 'down';
+      }
+
+      const nextX = PLAYER.x + dx * PLAYER.speed * dt;
+      const nextY = PLAYER.y + dy * PLAYER.speed * dt;
+
+      if (canMoveTo(nextX, PLAYER.y)) PLAYER.x = nextX;
+      if (canMoveTo(PLAYER.x, nextY)) PLAYER.y = nextY;
+
+      PLAYER.moving = true;
+      PLAYER.walkFrame += dt;
+
+      // Kenizie walks alongside Alec when holding hands
+      if (STATE.holdingHands) {
+        const targetKX = PLAYER.x + 24;
+        const targetKY = PLAYER.y + 2;
+        const kdx = targetKX - KENIZIE.x;
+        const kdy = targetKY - KENIZIE.y;
+        const kdist = Math.hypot(kdx, kdy);
+        if (kdist > 3) {
+          KENIZIE.x += (kdx / kdist) * Math.min(kdist, PLAYER.speed * dt * 1.05);
+          KENIZIE.y += (kdy / kdist) * Math.min(kdist, PLAYER.speed * dt * 1.05);
+          KENIZIE.dir = PLAYER.dir;
+          KENIZIE.moving = true;
+          KENIZIE.walkFrame = PLAYER.walkFrame;
+        }
+      }
+    }
+
+    // Check scene exits
+    const exits = SCENES[STATE.scene].exits;
+    for (const ex of exits) {
+      if (rectsOverlap(PLAYER.x - 10, PLAYER.y - 10, 20, 20, ex.x, ex.y, ex.w, ex.h)) {
+        switchScene(ex.to, ex.spawnX, ex.spawnY);
+        break;
+      }
+    }
+  }
+
+  // Update interactive prompt button
+  const promptBtn = document.getElementById('interact-prompt');
+  if (!locked) {
+    const target = getClosestInteractable();
+    if (target) {
+      promptBtn.textContent = target.label;
+      promptBtn.style.display = 'block';
+    } else {
+      promptBtn.style.display = 'none';
+    }
+  } else {
+    promptBtn.style.display = 'none';
+  }
+}
+
+function drawHeart(x, y, size, alpha) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.fillStyle = '#ff9ec4';
+  const s = size / 10;
+  ctx.beginPath();
+  ctx.moveTo(0, 3 * s);
+  ctx.bezierCurveTo(-5 * s, -2 * s, -10 * s, 2 * s, 0, 9 * s);
+  ctx.bezierCurveTo(10 * s, 2 * s, 5 * s, -2 * s, 0, 3 * s);
+  ctx.fill();
+  ctx.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, 960, 640);
+  drawSceneBackground();
+
+  // Exit signposts
+  SCENES[STATE.scene].exits.forEach(ex => {
+    ctx.fillStyle = 'rgba(220, 224, 255, 0.72)';
+    ctx.font = '600 12px Quicksand, sans-serif';
+    ctx.textAlign = ex.x < 100 ? 'left' : 'right';
+    ctx.fillText(ex.label, ex.x < 100 ? 18 : 942, ex.y + ex.h / 2);
+  });
+
+  // Sort Alec & Kenizie by Y coordinate for proper top-down depth
+  const actors = [
+    { type: 'alec', x: PLAYER.x, y: PLAYER.y, dir: PLAYER.dir, wf: PLAYER.walkFrame, mv: PLAYER.moving },
+    { type: 'kenizie', x: KENIZIE.x, y: KENIZIE.y, dir: KENIZIE.dir, wf: KENIZIE.walkFrame, mv: KENIZIE.moving }
+  ].sort((a, b) => a.y - b.y);
+
+  actors.forEach(a => {
+    drawRPGCharacter(a.type, a.x, a.y, a.dir, a.wf, a.mv, STATE.interactionPose);
+  });
+
+  // Visual linked hands clasp when holding hands
+  if (STATE.holdingHands && !STATE.interactionPose && Math.hypot(PLAYER.x - KENIZIE.x, PLAYER.y - KENIZIE.y) < 38) {
+    const midX = (PLAYER.x + KENIZIE.x) / 2;
+    const midY = (PLAYER.y + KENIZIE.y) / 2 + 5;
+    ctx.fillStyle = '#f5d78e';
+    ctx.beginPath();
+    ctx.arc(midX, midY, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft interaction ring around nearby target
+  const target = getClosestInteractable();
+  if (target && !STATE.dialogueActive && !STATE.menuActive && !STATE.pianoActive) {
+    const rx = target.x || KENIZIE.x;
+    const ry = (target.y || KENIZIE.y) + 18;
+    ctx.strokeStyle = 'rgba(245, 215, 142, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, 20 + Math.sin(STATE.time * 4) * 2, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Fireflies
+  PARTICLES.forEach(p => {
+    const alpha = 0.35 + 0.65 * Math.sin(STATE.time * 2.8 + p.phase);
+    ctx.fillStyle = p.hue;
+    ctx.globalAlpha = STATE.forestLit ? Math.min(1, alpha + 0.25) : alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, STATE.forestLit ? p.r * 1.25 : p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Gentle snowfall
+  ctx.fillStyle = 'rgba(240, 244, 255, 0.55)';
+  SNOWFLAKES.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Floating romantic hearts
+  HEARTS.forEach(h => {
+    drawHeart(h.x, h.y, h.size, h.life / h.maxLife);
+  });
+
+  // Scene fade transition
+  if (STATE.transitionAlpha > 0) {
+    ctx.fillStyle = `rgba(8, 5, 18, ${STATE.transitionAlpha})`;
+    ctx.fillRect(0, 0, 960, 640);
+  }
+}
+
+function gameLoop(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+  lastTimestamp = timestamp;
+  update(dt);
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
